@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Token Optimizer — LLM Cost &amp; Quality Workbench</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+              <path d="M2 17l10 5 10-5"/>
+              <path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Token Optimizer</div>
+            <div class="brand-subtitle">LLM Cost Workbench</div>
+          </div>
+        </div>
+        <button id="btn-new-chat" class="btn-icon" title="New Conversation" aria-label="New Conversation">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Primary Navigation -->
+      <nav class="nav-segmented" aria-label="Primary sections">
+        <button class="nav-item active" data-view="chat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Chat</span>
+        </button>
+        <button class="nav-item" data-view="tests">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <span>Tests &amp; Compare</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Settings &amp; APIs</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section-label">Conversations</div>
+      <div id="conversation-list" class="conversation-list">
+        <!-- Populated dynamically -->
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="active-model-badge">
+          <span class="status-dot" id="sidebar-model-dot"></span>
+          <span id="sidebar-model-name">No model configured</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-area">
+      <!-- Top Bar with Top-Right Live Telemetry HUD -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="btn-mobile-menu" class="btn-icon mobile-only" type="button" aria-label="Toggle Sidebar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <line x1="3" y1="12" x2="21" y2="12"/>
+              <line x1="3" y1="18" x2="21" y2="18"/>
+            </svg>
+          </button>
+          <h1 id="view-title" class="view-title">Chat</h1>
+          <div id="chat-model-picker-wrap" class="model-picker-wrap">
+            <select id="chat-model-select" class="apple-select" aria-label="Select LLM Model"></select>
+          </div>
+        </div>
+
+        <!-- Top-Right Live Telemetry HUD -->
+        <div class="telemetry-hud" aria-label="Live LLM Telemetry">
+          <div class="hud-metric">
+            <span class="hud-label">Tokens</span>
+            <span class="hud-value" id="hud-tokens">0</span>
+            <span class="hud-sub" id="hud-tokens-split">0 in · 0 out</span>
+          </div>
+          <div class="hud-divider"></div>
+          <div class="hud-metric">
+            <span class="hud-label">Latency</span>
+            <span class="hud-value" id="hud-latency-val">0 ms</span>
+            <span class="hud-sub" id="hud-tps">0 tok/s</span>
+          </div>
+          <div class="hud-divider hidden" id="hud-cost-divider"></div>
+          <div class="hud-metric hidden" id="hud-cost-metric">
+            <span class="hud-label">Cost</span>
+            <span class="hud-value" id="hud-cost">$0.0000</span>
+            <span class="hud-sub">estimated</span>
+          </div>
+          <div class="hud-divider"></div>
+          <div class="hud-metric">
+            <span class="hud-label">Saved</span>
+            <span class="hud-value hud-green" id="hud-saved">0%</span>
+            <span class="hud-sub" id="hud-saved-detail">0 tok</span>
+          </div>
+          <div class="hud-divider"></div>
+
+          <!-- Plug-and-Play Framework Toggle -->
+          <div class="hud-framework-control">
+            <label class="apple-switch" title="Toggle Optimization Framework ON/OFF">
+              <input type="checkbox" id="framework-toggle" />
+              <span class="slider"></span>
+            </label>
+            <div class="hud-fw-text">
+              <span class="hud-fw-title" id="hud-fw-label">Framework OFF</span>
+              <button id="btn-fw-options" class="link-btn" type="button">Configure</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Framework Plug-and-Play Popover -->
+      <div id="fw-options-popover" class="popover hidden">
+        <div class="popover-header">
+          <span>Optimization Pipeline</span>
+          <button id="btn-close-popover" class="btn-text" type="button">Done</button>
+        </div>
+        <label class="popover-row">
+          <span>Semantic Cache</span>
+          <input type="checkbox" id="opt-cache" checked />
+        </label>
+        <label class="popover-row">
+          <span>Context Pruning</span>
+          <input type="checkbox" id="opt-pruning" checked />
+        </label>
+        <label class="popover-row">
+          <span>Token Compression</span>
+          <input type="checkbox" id="opt-token-comp" checked />
+        </label>
+        <label class="popover-row">
+          <span>Symbolic CSV/JSON Offload</span>
+          <input type="checkbox" id="opt-symbolic" checked />
+        </label>
+        <label class="popover-row">
+          <span>Template &amp; Delta Cache</span>
+          <input type="checkbox" id="opt-template-cache" checked />
+        </label>
+        <label class="popover-row">
+          <span>Model Routing</span>
+          <input type="checkbox" id="opt-routing" checked />
+        </label>
+        <label class="popover-row">
+          <span>History Compression</span>
+          <input type="checkbox" id="opt-history" checked />
+        </label>
+        <label class="popover-row">
+          <span>Concise Output</span>
+          <input type="checkbox" id="opt-concise" />
+        </label>
+        <div class="popover-row column">
+          <div class="row-between">
+            <span>Context Keep Ratio</span>
+            <span id="opt-ratio-val">50%</span>
+          </div>
+          <input type="range" id="opt-keep-ratio" min="20" max="100" step="10" value="50" />
+        </div>
+        <div class="popover-actions">
+          <button id="btn-clear-cache" class="btn-secondary small" type="button">Clear Cache (<span id="cache-count">0</span>)</button>
+        </div>
+      </div>
+
+      <!-- VIEW 1: CHAT -->
+      <section id="view-chat" class="view active">
+        <div id="chat-messages" class="chat-messages">
+          <div class="empty-state" id="chat-empty-state">
+            <div class="empty-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <h2>Ready to Measure</h2>
+            <p>Send a prompt and monitor token usage, latency, and throughput in real time. Toggle the <strong>Framework</strong> switch in the top-right to compare savings.</p>
+            <div class="starter-chips">
+              <button type="button" class="starter-chip" data-prompt="Explain how semantic caching reduces LLM token usage in 3 bullet points.">Semantic caching basics</button>
+              <button type="button" class="starter-chip" data-prompt="Write a clean Python function to merge two sorted lists in O(n + m) time.">Python code example</button>
+              <button type="button" class="starter-chip" data-prompt="Which city is the headquarters of the company that acquired GitHub in 2018?" data-context="GitHub is a developer platform founded in 2008. In June 2018, Microsoft announced an agreement to acquire GitHub for 7.5 billion dollars. Many developers discussed the deal online. Microsoft develops cloud services and developer tools. Microsoft's global corporate headquarters is located in Redmond, Washington. GitHub continues to operate independently.">Test Context Pruning (RAG)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chat-composer-wrap">
+          <div id="context-drawer" class="context-drawer hidden">
+            <div class="context-drawer-head">
+              <span>Chat Parameters &amp; Reference Context</span>
+              <button id="btn-clear-context" class="btn-text" type="button">Clear</button>
+            </div>
+            <div class="drawer-controls">
+              <div class="field" style="flex: 2;">
+                <label for="chat-system-prompt">System Prompt (Optional)</label>
+                <input id="chat-system-prompt" type="text" class="apple-input" placeholder="e.g. You are a concise senior software engineer." />
+              </div>
+              <div class="field" style="flex: 1; min-width: 140px;">
+                <label for="chat-temperature">Temperature: <span id="chat-temp-val">0.2</span></label>
+                <input id="chat-temperature" type="range" min="0" max="1.5" step="0.1" value="0.2" />
+              </div>
+            </div>
+            <div class="field" style="margin-top: 8px;">
+              <label for="chat-context-input">Reference Context (Optional — used to test Context Pruning &amp; RAG QA)</label>
+              <textarea id="chat-context-input" rows="3" placeholder="Paste long context, documentation, or retrieved passages here..."></textarea>
+            </div>
+          </div>
+
+          <form id="chat-form" class="chat-composer">
+            <button id="btn-toggle-context" type="button" class="btn-icon subtle" title="Attach Reference Context">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+              </svg>
+            </button>
+            <textarea id="chat-input" rows="1" placeholder="Ask anything... (Enter to send, Shift+Enter for new line)"></textarea>
+            <button id="btn-send" type="submit" class="btn-primary send-btn" title="Send">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- VIEW 2: TESTS & COMPARE -->
+      <section id="view-tests" class="view">
+        <div class="tests-layout">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2>Automated Baseline vs. Framework Comparison</h2>
+                <p class="muted">Runs each test case twice — once in Baseline mode (Framework OFF) and once with your Framework ON — so every token, cost, latency, and quality metric is transparent.</p>
+              </div>
+              <button id="btn-run-tests" class="btn-primary">Run Automated Comparison</button>
+            </div>
+
+            <div class="test-controls-grid">
+              <div class="field">
+                <label for="test-model-select">Primary Model</label>
+                <select id="test-model-select" class="apple-select"></select>
+              </div>
+              <div class="field">
+                <label for="test-cheap-select">Cheap Model (for Routing)</label>
+                <select id="test-cheap-select" class="apple-select">
+                  <option value="">None (use primary only)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="test-run-name">Run Label</label>
+                <input id="test-run-name" type="text" class="apple-input" value="Benchmark Comparison" />
+              </div>
+            </div>
+
+            <div class="test-toggles-bar">
+              <label class="pill-check"><input type="checkbox" id="test-opt-cache" checked /> Semantic Cache</label>
+              <label class="pill-check"><input type="checkbox" id="test-opt-pruning" checked /> Context Pruning</label>
+              <label class="pill-check"><input type="checkbox" id="test-opt-routing" checked /> Model Routing</label>
+              <label class="pill-check">Keep Ratio:
+                <select id="test-keep-ratio" class="apple-select compact">
+                  <option value="0.3">30%</option>
+                  <option value="0.5" selected>50%</option>
+                  <option value="0.7">70%</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Comparison Summary KPIs -->
+          <div id="test-summary-cards" class="kpi-grid hidden">
+            <div class="kpi-card">
+              <span class="kpi-label">Token Reduction</span>
+              <span class="kpi-value hud-green" id="kpi-token-red">0%</span>
+              <span class="kpi-sub" id="kpi-token-counts">0 → 0 tokens</span>
+            </div>
+            <div class="kpi-card hidden" id="kpi-cost-card">
+              <span class="kpi-label">Cost Saved</span>
+              <span class="kpi-value hud-green" id="kpi-cost-saved">0%</span>
+              <span class="kpi-sub" id="kpi-cost-counts">$0.0000 → $0.0000</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Quality Retained (F1)</span>
+              <span class="kpi-value" id="kpi-quality">0%</span>
+              <span class="kpi-sub" id="kpi-f1-counts">Base 0.00 vs FW 0.00</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Avg Latency</span>
+              <span class="kpi-value" id="kpi-latency">0 ms</span>
+              <span class="kpi-sub" id="kpi-latency-counts">Base 0 ms vs FW 0 ms</span>
+            </div>
+          </div>
+
+          <!-- Transparent Test Cases / Results Table -->
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 id="results-table-title">Benchmark Test Cases (Preview)</h3>
+                <p class="muted" id="results-table-sub">Inspect the exact questions, contexts, and expected answers used in the automated suite.</p>
+              </div>
+              <select id="past-runs-select" class="apple-select compact">
+                <option value="">Default Test Cases</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="apple-table" id="results-table">
+                <thead>
+                  <tr>
+                    <th>Category</th>
+                    <th>Question</th>
+                    <th>Base Tokens</th>
+                    <th>FW Tokens</th>
+                    <th>Saved</th>
+                    <th>Base F1</th>
+                    <th>FW F1</th>
+                    <th>Strategy</th>
+                    <th>Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="results-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SETTINGS & APIs -->
+      <section id="view-settings" class="view">
+        <div class="settings-layout">
+          <div class="card">
+            <div class="card-header" style="margin-bottom: 0; align-items: center;">
+              <div>
+                <h2>Cost Calculation ($)</h2>
+                <p class="muted">Keep OFF when testing free tiers to measure pure token usage, latency, and savings. Turn ON to enter per-1M token pricing and track USD cost.</p>
+              </div>
+              <label class="apple-switch" title="Toggle USD Cost Tracking">
+                <input type="checkbox" id="setting-track-cost" />
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 id="model-form-title">Add LLM API Configuration</h2>
+                <p class="muted">Save any OpenAI-compatible API (DeepSeek, Groq, OpenAI, OpenRouter, Gemini, or local Ollama). Keys are stored locally in SQLite.</p>
+              </div>
+            </div>
+
+            <form id="model-form" class="model-form">
+              <input type="hidden" id="edit-model-id" value="" />
+              <div class="form-grid">
+                <div class="field">
+                  <label for="m-provider">Provider Preset</label>
+                  <select id="m-provider" class="apple-select">
+                    <option value="DeepSeek">DeepSeek (Direct)</option>
+                    <option value="OpenRouter">OpenRouter (Free DeepSeek / Others)</option>
+                    <option value="Groq">Groq</option>
+                    <option value="OpenAI">OpenAI</option>
+                    <option value="Gemini">Google Gemini (OpenAI Compat)</option>
+                    <option value="Ollama">Ollama (Local)</option>
+                    <option value="Custom">Custom OpenAI-Compatible</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="m-name">Display Name</label>
+                  <input id="m-name" type="text" class="apple-input" placeholder="e.g. DeepSeek Chat" required />
+                </div>
+                <div class="field">
+                  <label for="m-model-id">Model ID (API Name)</label>
+                  <input id="m-model-id" type="text" class="apple-input" placeholder="e.g. deepseek-chat" required />
+                </div>
+                <div class="field">
+                  <label for="m-base-url">Base URL</label>
+                  <input id="m-base-url" type="url" class="apple-input" value="https://api.deepseek.com/v1" required />
+                </div>
+                <div class="field">
+                  <label for="m-api-key">API Key</label>
+                  <div class="input-with-action">
+                    <input id="m-api-key" type="password" class="apple-input" placeholder="Paste API key (kept local)" />
+                    <button id="btn-toggle-key" type="button" class="btn-icon subtle" title="Show/Hide API Key" aria-label="Show or hide API key">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="m-role">Routing Role</label>
+                  <select id="m-role" class="apple-select">
+                    <option value="general">Primary / General</option>
+                    <option value="cheap">Cheap / Fast (Router Target)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-grid hidden" id="pricing-fields" style="margin-top: 14px;">
+                <div class="field">
+                  <label for="m-in-price">Input Price ($ / 1M tokens)</label>
+                  <input id="m-in-price" type="number" step="0.001" min="0" class="apple-input" value="0" />
+                </div>
+                <div class="field">
+                  <label for="m-out-price">Output Price ($ / 1M tokens)</label>
+                  <input id="m-out-price" type="number" step="0.001" min="0" class="apple-input" value="0" />
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <label class="pill-check">
+                  <input type="checkbox" id="m-default" /> Set as default model
+                </label>
+                <div class="btn-group">
+                  <button type="button" id="btn-cancel-edit" class="btn-secondary hidden">Cancel</button>
+                  <button type="submit" id="btn-save-model" class="btn-primary">Save Model</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3>Saved Models</h3>
+                <p class="muted">Test connectivity, switch default model, edit pricing, or delete configurations.</p>
+              </div>
+            </div>
+            <div id="saved-models-list" class="models-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Inspection Modal (for Answers & Pipeline Trace) -->
+  <div id="inspect-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-title">Inspection</h3>
+        <button id="btn-close-modal" class="btn-text" type="button">Close</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
